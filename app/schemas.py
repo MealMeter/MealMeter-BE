@@ -59,6 +59,19 @@ class ReviewCreate(CamelModel):
     comment: Optional[str] = ""
 
 
+class ReviewCreated(Review):
+    """평가 등록 응답에만 수정용 비밀 값(editToken)을 붙인다. 평가 목록에는 절대 나가지 않는다."""
+
+    edit_token: str
+
+
+class RatingUpdate(CamelModel):
+    """별점 수정 요청. 별점 범위 검사는 routers/reviews.py에서 한국어 메시지와 함께 한다."""
+
+    rating: Optional[int] = None
+    edit_token: str
+
+
 # 4. 인기 순위
 class TopTag(CamelModel):
     category: str

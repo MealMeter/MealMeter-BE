@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS reviews (
     texture     TEXT,
     hygiene     TEXT,
     comment     TEXT    NOT NULL DEFAULT '',
-    created_at  TEXT    NOT NULL
+    created_at  TEXT    NOT NULL,
+    edit_token  TEXT                       -- 별점을 고칠 때 확인하는 비밀 값 (등록한 브라우저만 안다)
 );
 
 CREATE INDEX IF NOT EXISTS idx_reviews_menu ON reviews (menu_id);
@@ -40,6 +41,10 @@ CREATE INDEX IF NOT EXISTS idx_reviews_menu ON reviews (menu_id);
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        # 예전에 만든 DB에는 edit_token 칸이 없으므로 있을 때까지 한 번 추가한다
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(reviews)")}
+        if "edit_token" not in columns:
+            conn.execute("ALTER TABLE reviews ADD COLUMN edit_token TEXT")
 
 
 @contextmanager

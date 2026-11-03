@@ -96,6 +96,42 @@ def test_create_review_errors(client, payload, status, message_part):
     assert message_part in response.json()["message"]
 
 
+def test_update_rating(client):
+    client.get("/api/menus/today")
+    created = client.post("/api/reviews", json=review(2, rating=5)).json()
+    assert created["editToken"]
+    client.post("/api/reviews", json=review(2, rating=3))
+
+    response = client.patch(
+        f"/api/reviews/{created['reviewId']}", json={"rating": 1, "editToken": created["editToken"]}
+    )
+    assert response.status_code == 200
+    assert response.json()["rating"] == 1
+    assert "editToken" not in response.json()
+
+    body = client.get("/api/menus/2/reviews").json()
+    assert body["reviewCount"] == 2  # 수정은 평가 수를 늘리지 않는다
+    assert body["averageRating"] == 2.0
+    assert all("editToken" not in item for item in body["reviews"])  # 비밀 값은 목록에 안 나간다
+
+
+@pytest.mark.parametrize(
+    "review_id, payload, status, message_part",
+    [
+        (None, {"rating": 9, "editToken": "x"}, 400, "별점"),
+        (None, {"rating": 2, "editToken": "틀린값"}, 403, "고칠 수 없어요"),
+        (999, {"rating": 2, "editToken": "x"}, 404, "없는 평가"),
+        (None, {"rating": 2}, 422, "형식"),
+    ],
+)
+def test_update_rating_errors(client, review_id, payload, status, message_part):
+    client.get("/api/menus/today")
+    created = client.post("/api/reviews", json=review(1)).json()
+    response = client.patch(f"/api/reviews/{review_id or created['reviewId']}", json=payload)
+    assert response.status_code == status
+    assert message_part in response.json()["message"]
+
+
 def test_unknown_menu_reviews(client):
     response = client.get("/api/menus/999/reviews")
     assert response.status_code == 404
